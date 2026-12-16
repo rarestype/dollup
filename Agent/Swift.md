@@ -434,6 +434,21 @@ Leading type qualification should be used if there are many possibilities as to 
 let result: Double = x + Double.init(z)
 ```
 
+#### Method call chains
+
+Store the result of each method call in a local with a type annotation, and call the next method on that local. Don’t call a method on the result of another method call. Each link in a chain makes the typechecker solve for one more unannotated intermediate type, so the cost of a chain grows much faster than its length, and it can fall off a cliff. The annotated local also tells the reader what each step returns.
+
+```swift
+// good — each call result is a typed local
+let records: [Record] = archive.records(in: range)
+let total: Int64 = records.totals(by: \.account)[id] ?? 0
+
+// bad — the typechecker has to infer every intermediate type at once
+let total: Int64 = archive.records(in: range).totals(by: \.account)[id] ?? 0
+```
+
+Subscripts and property accesses have the same problem, since the typechecker has to work out the type of each one too. But giving every one of them its own binding would bury the code in locals, so this rule doesn’t ask for it: a subscript on the result of a call, as in `file.read()[...]`, and a property access chain, as in `self.region.country.name`, can stay as they are. Breaking at method calls is a practical place to draw the line, because it puts type annotations close enough together that the typechecker never has to infer a long run of types at once.
+
 #### Prohibition of SE-0213 (“Literal initialization via coercion”)
 
 Do not use [literal coercion via implicit initializer invocation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0213-literal-init-via-coercion.md), under any circumstances.
