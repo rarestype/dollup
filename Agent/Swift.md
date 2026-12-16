@@ -524,6 +524,37 @@ The following are examples of bad names to avoid:
 | `sizeInt` | just say `size` — the -`Int` suffix is redundant if we are using type annotations well |
 
 
+#### Don’t name a type `Kind`
+
+A nested `Foo.Kind` says no more than its cases do, and it is usually named `Kind` only because `Foo.Type` already means the metatype. Name such an enum by what it is instead.
+
+If it is a variant discriminator, whose cases only tell apart the variants of `Foo`, name it `FooType`. If it is more specialized, such as an enum whose cases carry the data each variant needs, give it a name that says what it holds.
+
+```swift
+// bad — `Kind` says nothing its cases don’t
+extension Account {
+    enum Kind {
+        case checking
+        case savings
+    }
+}
+
+// good — a variant discriminator
+enum AccountType {
+    case checking
+    case savings
+}
+
+// good — each case carries what its variant needs, so the enum is named for that
+extension Payment {
+    enum Method {
+        case card(Card)
+        case transfer(BankAccount)
+    }
+}
+```
+
+
 #### Let mathematics read like mathematics
 
 Default to single letters like `x` if reproducing well-known mathematical formulae.
