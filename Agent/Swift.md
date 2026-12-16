@@ -447,7 +447,7 @@ let total: Int64 = records.totals(by: \.account)[id] ?? 0
 let total: Int64 = archive.records(in: range).totals(by: \.account)[id] ?? 0
 ```
 
-Subscripting the result of a call is fine, as in `file.read()[...]`. So are property access chains like `self.region.country.name`, since a stored or computed property has exactly one type to look up.
+Subscripts and property accesses have the same problem, since the typechecker has to work out the type of each one too. But giving every one of them its own binding would bury the code in locals, so this rule doesn’t ask for it: a subscript on the result of a call, as in `file.read()[...]`, and a property access chain, as in `self.region.country.name`, can stay as they are. Breaking at method calls is a practical place to draw the line, because it puts type annotations close enough together that the typechecker never has to infer a long run of types at once.
 
 #### Prohibition of SE-0213 (“Literal initialization via coercion”)
 
