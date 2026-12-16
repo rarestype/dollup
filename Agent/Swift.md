@@ -374,7 +374,7 @@ extension URI {
 
 #### Narrow the key instead of returning an optional
 
-If a function or subscript returns an optional only because one or two of its keys can never have an answer, the key type is too wide. Give it a narrower key type that leaves those cases out, and return the value directly. Don’t add an overload that takes the wide type and returns `nil` either; convert to the narrow type at the one place that has the wide value, where the excluded case means something.
+If a function or subscript returns `nil` for some keys whatever the state, because those keys can never have an answer, its key type is too wide. Give it a narrower key type that leaves those cases out, and return the value directly. The optional then appears once, in the conversion from the wide type to the narrow one, at the place where the excluded case means something.
 
 ```swift
 // good — weekends never have shifts, so the key type leaves them out
@@ -393,7 +393,7 @@ extension Timetable {
 
 #### Give a recurring tuple a type
 
-A tuple is the right way to group values used together in one place (see “Grouping variables with tuples”). Once the same tuple appears in several signatures, or collects helper functions of its own, make it a type, and make its helpers into methods on that type.
+A tuple is the right way to group values used together in one place (see “Grouping variables with tuples”). Once a tuple stands for a concept, gathering helper functions or passing unchanged from one signature to the next, make it a type, and make its helpers into methods on that type.
 
 ```swift
 // good — the pair has a name, and the question about it is answered by it
@@ -427,9 +427,9 @@ extension Solver {
 }
 ```
 
-#### A type with one operation can be a subscript
+#### Read and update values by key through a subscript
 
-If the only thing callers do with a type is read or update one value by key, give it a subscript instead of a method. A subscript composes with the operators callers already know, such as `+=`. It must still be constant time (see “Make lookups as cheap as they look”).
+If the only thing callers do with a type is read and update the value at a key, give it a subscript instead of a method. A subscript composes with the operators callers already know, such as `+=`. It must behave like stored data, with no effect besides the value it writes, and be constant time (see “Make lookups as cheap as they look”).
 
 ```swift
 // good
@@ -439,11 +439,9 @@ tally[region, party] += votes
 tally.add(votes, region: region, party: party)
 ```
 
-#### Return every part of one answer from one closure
+#### Don’t split one answer across closures
 
-When a function asks its caller a question about each element, and the answer has more than one part, take one closure that returns the parts together, as a tuple, or `nil` if the element is left out. With one closure per part, the second closure is asked about elements the first one left out, and has to return something meaningless for them, and both have to look up the same facts about the element.
-
-Calling the second closure only for elements the first one kept doesn’t fix this. The second closure still receives only the element, so it has to look up the same facts again, and since its type doesn’t say it is only called for some elements, it needs a force-unwrap or a fallback for a case that can’t happen. One closure looks the facts up once, and its optional return type says which elements are left out.
+When a function asks its caller one question about each element, and the answer has several parts, take one closure that returns the parts together as a tuple, or `nil` to leave the element out. Split across closures, the later ones are asked about elements an earlier one left out, and each looks up the same facts about the element again. Calling them only for the elements kept doesn’t help, because their types can’t say so, and they need a force-unwrap or a fallback for a case that can’t happen.
 
 ```swift
 // good — one closure decides whether a parcel ships, what it costs, and whether it is insured
@@ -466,7 +464,7 @@ let manifest: Manifest = carrier.manifest(for: parcels) { (parcel: Parcel) in
 
 #### Store fixed-size data in fixed-size storage
 
-Some data has a length that comes from a type, not from the data itself: one value per case of an enum, per channel of a color, or per axis of a vector. Store it in a struct with one field per element, or in an `InlineArray`, not in a growable array. An array allocates on the heap, stores a count that never changes, and can still end up holding the wrong number of elements.
+Some data has a length that comes from a type, not from the data itself: one value per case of a small enum, per channel of a color, or per axis of a vector. Store it in a struct with one field per element, or in an `InlineArray`, not in a growable array. An array allocates on the heap, stores a count that never changes, and can still end up holding the wrong number of elements.
 
 ```swift
 // good — a crew has one head count per shift, and there are always three shifts
@@ -872,7 +870,7 @@ let histogram: [(Double, Double)] = items.enumerated().map {
 
 #### Grouping variables with tuples
 
-Tuples are one of Swift’s finest features, use them freely! Consider grouping related variables using tuples with named elements instead of separate variables. When the same tuple starts appearing in several signatures, give it a type instead (see “Give a recurring tuple a type”).
+Tuples are one of Swift’s finest features, use them freely! Consider grouping related variables using tuples with named elements instead of separate variables. When a tuple starts standing for a concept of its own, give it a type instead (see “Give a recurring tuple a type”).
 
 ```swift
 // good — these values go together, in fact, the author is probably intending to assemble a
