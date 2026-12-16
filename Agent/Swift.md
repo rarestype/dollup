@@ -370,6 +370,118 @@ extension URI {
 ```
 
 
+### Shaping types
+
+#### Narrow the key instead of returning an optional
+
+If a function or subscript returns `nil` for some keys whatever the state, because those keys can never have an answer, its key type is too wide. Give it a narrower key type that leaves those cases out, and return the value directly. The optional then appears once, in the conversion from the wide type to the narrow one, at the place where the excluded case means something.
+
+```swift
+// good — weekends never have shifts, so the key type leaves them out
+enum Weekday {
+    case monday, tuesday, wednesday, thursday, friday
+}
+extension Timetable {
+    subscript(day: Weekday) -> Shift { self.shifts[day] }
+}
+
+// bad — every caller has to unwrap an optional that only exists for two of the seven keys
+extension Timetable {
+    subscript(day: Day) -> Shift? { self.shifts[day] }
+}
+```
+
+#### Give a recurring tuple a type
+
+A tuple is the right way to group values used together in one place (see “Grouping variables with tuples”). Once a tuple stands for a concept, gathering helper functions or passing unchanged from one signature to the next, make it a type, and make its helpers into methods on that type.
+
+```swift
+// good — the pair has a name, and the question about it is answered by it
+struct Tolerance {
+    let absolute: Double
+    let relative: Double
+}
+extension Tolerance {
+    func admits(_ error: Double, near value: Double) -> Bool {
+        error <= max(self.absolute, self.relative * abs(value))
+    }
+}
+
+func solve(_ system: System, tolerance: Tolerance) -> Solution {}
+func refine(_ solution: Solution, tolerance: Tolerance) -> Solution {}
+
+// bad — the same tuple in every signature, and its helper lives on whichever type needed it
+// first
+func solve(_ system: System, tolerance: (absolute: Double, relative: Double)) -> Solution {}
+func refine(
+    _ solution: Solution,
+    tolerance: (absolute: Double, relative: Double)
+) -> Solution {}
+
+extension Solver {
+    static func admits(
+        _ error: Double,
+        near value: Double,
+        tolerance: (absolute: Double, relative: Double)
+    ) -> Bool {}
+}
+```
+
+#### Read and update values by key through a subscript
+
+If the only thing callers do with a type is read and update the value at a key, give it a subscript instead of a method. A subscript composes with the operators callers already know, such as `+=`. It must behave like stored data, with no effect besides the value it writes, and be constant time (see “Make lookups as cheap as they look”).
+
+```swift
+// good
+tally[region, party] += votes
+
+// bad — a method whose name restates `+=`
+tally.add(votes, region: region, party: party)
+```
+
+#### Don’t split one answer across closures
+
+When a function asks its caller one question about each element, and the answer has several parts, take one closure that returns the parts together as a tuple, or `nil` to leave the element out. Split across closures, the later ones are asked about elements an earlier one left out, and each looks up the same facts about the element again. Calling them only for the elements kept doesn’t help, because their types can’t say so, and they need a force-unwrap or a fallback for a case that can’t happen.
+
+```swift
+// good — one closure decides whether a parcel ships, what it costs, and whether it is insured
+let manifest: Manifest = carrier.manifest(for: parcels) { (parcel: Parcel) in
+    guard let zone: Zone = rates.zone(of: parcel.destination) else {
+        return nil
+    }
+    return (cost: zone.rate * parcel.weight, insured: parcel.value > zone.liability)
+}
+
+// bad — `insured` finds the zone again, and has to answer for parcels that `cost` left out
+let manifest: Manifest = carrier.manifest(for: parcels) { (parcel: Parcel) in
+    let zone: Zone? = rates.zone(of: parcel.destination)
+    return zone.map { $0.rate * parcel.weight }
+} insured: { (parcel: Parcel) in
+    let zone: Zone? = rates.zone(of: parcel.destination)
+    return zone.map { parcel.value > $0.liability } ?? false
+}
+```
+
+#### Store fixed-size data in fixed-size storage
+
+Some data has a length that comes from a type, not from the data itself: one value per case of a small enum, per channel of a color, or per axis of a vector. Store it in a struct with one field per element, or in an `InlineArray`, not in a growable array. An array allocates on the heap, stores a count that never changes, and can still end up holding the wrong number of elements.
+
+```swift
+// good — a crew has one head count per shift, and there are always three shifts
+struct Crew {
+    var morning: Int64
+    var evening: Int64
+    var night: Int64
+}
+
+// bad — the length is fixed by `Shift`, but the array allocates anyway, and nothing checks
+// that it holds three counts
+struct Crew {
+    var counts: [Int64]
+}
+```
+
+
 ## Writing code
 
 In general, we believe in the principle that code is edited far more often than it is written, and that code is read far more often than it is edited. So we prioritize ease of reading, editing, and writing, in that order. In particular, navigating counts as reading, so we always prioritize keeping code navigable over simply making code fast to write or generate.
@@ -804,7 +916,7 @@ let histogram: [(Double, Double)] = items.enumerated().map {
 
 #### Grouping variables with tuples
 
-Tuples are one of Swift’s finest features, use them freely! Consider grouping related variables using tuples with named elements instead of separate variables.
+Tuples are one of Swift’s finest features, use them freely! Consider grouping related variables using tuples with named elements instead of separate variables. When a tuple starts standing for a concept of its own, give it a type instead (see “Give a recurring tuple a type”).
 
 ```swift
 // good — these values go together, in fact, the author is probably intending to assemble a
