@@ -439,34 +439,48 @@ tally[region, party] += votes
 tally.add(votes, region: region, party: party)
 ```
 
-#### Answer one decision with one closure
+#### Return every part of one answer from one closure
 
-If several closures passed to the same call each answer part of one decision, they have to agree about every case, and each one repeats the same case analysis. Pass one closure that returns all the parts of the answer as a tuple, or `nil` if there is no answer.
+When a function asks its caller a question about each element, and the answer has more than one part, take one closure that returns the parts together, as a tuple, or `nil` if the element is left out. With one closure per part, the second closure is asked about elements the first one left out, and has to return something meaningless for them, and both have to look up the same facts about the element.
+
+Calling the second closure only for elements the first one kept doesn’t fix this. The second closure still receives only the element, so it has to look up the same facts again, and since its type doesn’t say it is only called for some elements, it needs a force-unwrap or a fallback for a case that can’t happen. One closure looks the facts up once, and its optional return type says which elements are left out.
 
 ```swift
-// good — one closure decides whether an edge is usable, and what it costs
-let route: Route? = graph.route(from: start, to: end) { (edge: Edge) in
-    edge.closed ? nil : (length: edge.length, toll: edge.tolled ? edge.toll : 0)
+// good — one closure decides whether a parcel ships, what it costs, and whether it is insured
+let manifest: Manifest = carrier.manifest(for: parcels) { (parcel: Parcel) in
+    guard let zone: Zone = rates.zone(of: parcel.destination) else {
+        return nil
+    }
+    return (cost: zone.rate * parcel.weight, insured: parcel.value > zone.liability)
 }
 
-// bad — `toll` has to know which edges `length` excluded
-let route: Route? = graph.route(from: start, to: end) {
-    $0.closed ? nil : $0.length
-} toll: {
-    $0.tolled ? $0.toll : 0
+// bad — `insured` finds the zone again, and has to answer for parcels that `cost` left out
+let manifest: Manifest = carrier.manifest(for: parcels) { (parcel: Parcel) in
+    let zone: Zone? = rates.zone(of: parcel.destination)
+    return zone.map { $0.rate * parcel.weight }
+} insured: { (parcel: Parcel) in
+    let zone: Zone? = rates.zone(of: parcel.destination)
+    return zone.map { parcel.value > $0.liability } ?? false
 }
 ```
 
 #### Store fixed-size data in fixed-size storage
 
-Data that always has the same number of elements, such as one value per case of an enum, doesn’t belong in a growable array. An array allocates on the heap and stores a count, though the count never changes. Use a struct with one field per element, or an `InlineArray`.
+Some data has a length that comes from a type, not from the data itself: one value per case of an enum, per channel of a color, or per axis of a vector. Store it in a struct with one field per element, or in an `InlineArray`, not in a growable array. An array allocates on the heap, stores a count that never changes, and can still end up holding the wrong number of elements.
 
 ```swift
-// good — three channels, always three, stored inline
-var levels: InlineArray<3, Int64>
+// good — a crew has one head count per shift, and there are always three shifts
+struct Crew {
+    var morning: Int64
+    var evening: Int64
+    var night: Int64
+}
 
-// bad — a heap allocation and a count, for a size that never changes
-var levels: [Int64]
+// bad — the length is fixed by `Shift`, but the array allocates anyway, and nothing checks
+// that it holds three counts
+struct Crew {
+    var counts: [Int64]
+}
 ```
 
 
