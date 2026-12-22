@@ -380,8 +380,25 @@ class LineWrapper: SyntaxVisitor {
         return .skipChildren
     }
 
-    // `if`, `for`, and friends are not themselves wrappable, rather it is the
-    // ``CodeBlockSyntax`` nodes inside them that are wrappable
+    // `for` headers only wrap before their `where` clause; otherwise `if`, `for`, and
+    // friends are not themselves wrappable, rather it is the ``CodeBlockSyntax`` nodes
+    // inside them that are wrappable
+
+    override func visit(_ node: ForStmtSyntax) -> SyntaxVisitorContinueKind {
+        guard
+        let whereClause: WhereClauseSyntax = node.whereClause,
+            whereClause.whereKeyword.lacksPrecedingNewline else {
+            return .visitChildren
+        }
+
+        if  case true? = self.limitViolated(by: whereClause.whereKeyword, tier: .where) {
+            self.break(before: whereClause.whereKeyword)
+            self.walk(node.body)
+            return .skipChildren
+        }
+
+        return .visitChildren
+    }
 
     override func visit(_ node: SwitchCaseSyntax) -> SyntaxVisitorContinueKind {
         switch self.limitViolated(by: node, tier: .block) {
