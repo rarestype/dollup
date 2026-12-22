@@ -388,6 +388,47 @@ import WhitespaceFormatter
         try #expect(WhitespaceFormatter.reformat(input, width: 40) == expected + "\n")
     }
 
+    @Test static func ForWhereClause() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers where customer.balance > threshold + order.amount {
+                print(customer)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers
+                where customer.balance > threshold + order.amount {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 64) == expected + "\n")
+    }
+    @Test static func ForWhereClauseWrapped() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers where ledger.balances[customer.id] > threshold + 1 {
+                print(customer)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers
+                where ledger.balances[
+                    customer.id
+                ] > threshold + 1 {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 40) == expected + "\n")
+    }
+
     @Test static func InitializerJoined() throws {
         ///                                     | +40
         let input: String = """
