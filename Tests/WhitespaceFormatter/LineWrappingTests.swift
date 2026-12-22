@@ -428,6 +428,89 @@ import WhitespaceFormatter
 
         try #expect(WhitespaceFormatter.reformat(input, width: 40) == expected + "\n")
     }
+    @Test static func ForWhereClauseKeepsCondition() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers where ledger.balances[customer.id] > threshold {
+                print(customer)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers
+                where ledger.balances[customer.id] > threshold {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 60) == expected + "\n")
+    }
+    @Test static func ForWhereClauseSingleLineBody() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers where customer.balance > threshold { print(customer) }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers where customer.balance > threshold {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 80) == expected + "\n")
+    }
+    @Test static func ForWhereClauseAfterMultilineSequence() throws {
+        let input: String = """
+        func f() {
+            for (a, b) in zip(
+                stops,
+                stops.dropFirst()
+            ) where ledger.balances[a.id] > threshold {
+                print(a)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for (a, b) in zip(
+                    stops,
+                    stops.dropFirst()
+                )
+                where ledger.balances[
+                    a.id
+                ] > threshold {
+                print(a)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 40) == expected + "\n")
+    }
+    @Test static func ForWhereClauseMultilineCondition() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers where customer.balance > threshold &&
+                otherCondition {
+                print(customer)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers
+                where customer.balance > threshold &&
+                otherCondition {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 50) == expected + "\n")
+    }
 
     @Test static func InitializerJoined() throws {
         ///                                     | +40

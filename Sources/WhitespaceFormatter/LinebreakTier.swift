@@ -13,7 +13,7 @@ extension LinebreakTier {
         switch self {
         case .block: .rtl
         case .decorator: .rtl
-        case .`where`: .ltr
+        case .where: .ltr
         case .inline: .ltr
         case .angles: .ltr
         case .subscript: .rtl

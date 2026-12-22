@@ -391,17 +391,11 @@ class LineWrapper: SyntaxVisitor {
             return .visitChildren
         }
 
-        switch self.limitViolated(
-            by: (node.forKeyword, node.body.leftBrace),
-            tier: .`where`
-        ) {
-        case true?: break
-        case false?: return .visitChildren
-        case nil: return .visitChildren
+        if  case true? = self.limitViolated(by: whereClause.whereKeyword, tier: .where) {
+            self.break(before: whereClause.whereKeyword)
         }
 
-        self.break(before: whereClause.whereKeyword)
-        return .skipChildren
+        return .visitChildren
     }
 
     override func visit(_ node: SwitchCaseSyntax) -> SyntaxVisitorContinueKind {
