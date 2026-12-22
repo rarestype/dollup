@@ -463,6 +463,25 @@ import WhitespaceFormatter
 
         try #expect(WhitespaceFormatter.reformat(input, width: 80) == expected + "\n")
     }
+    @Test static func ForWhereClauseKeepsSequenceClosure() throws {
+        let input: String = """
+        func f() {
+            for customer: Customer in customers.filter({ $0.balance > threshold }) where ledger.balances[customer.id] > threshold {
+                print(customer)
+            }
+        }
+        """
+        let expected: String = """
+        func f() {
+            for customer: Customer in customers.filter({ $0.balance > threshold })
+                where ledger.balances[customer.id] > threshold {
+                print(customer)
+            }
+        }
+        """
+
+        try #expect(WhitespaceFormatter.reformat(input, width: 96) == expected + "\n")
+    }
     @Test static func ForWhereClauseAfterMultilineSequence() throws {
         let input: String = """
         func f() {

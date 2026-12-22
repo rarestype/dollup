@@ -393,6 +393,8 @@ class LineWrapper: SyntaxVisitor {
 
         if  case true? = self.limitViolated(by: whereClause.whereKeyword, tier: .where) {
             self.break(before: whereClause.whereKeyword)
+            self.walk(node.body)
+            return .skipChildren
         }
 
         return .visitChildren
