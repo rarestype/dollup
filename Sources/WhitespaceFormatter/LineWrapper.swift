@@ -393,7 +393,7 @@ class LineWrapper: SyntaxVisitor {
 
         switch self.limitViolated(
             by: (node.forKeyword, node.body.leftBrace),
-            tier: .whereClause
+            tier: .`where`
         ) {
         case true?: break
         case false?: return .visitChildren

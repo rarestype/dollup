@@ -1,7 +1,7 @@
 enum LinebreakTier: Comparable {
     case block
     case decorator
-    case whereClause
+    case `where`
     case inline
     case angles
     case `subscript`
@@ -13,7 +13,7 @@ extension LinebreakTier {
         switch self {
         case .block: .rtl
         case .decorator: .rtl
-        case .whereClause: .ltr
+        case .`where`: .ltr
         case .inline: .ltr
         case .angles: .ltr
         case .subscript: .rtl
