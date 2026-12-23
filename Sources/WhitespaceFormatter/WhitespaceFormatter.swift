@@ -175,103 +175,17 @@ extension WhitespaceFormatter {
         source.update(with: aligned, onChange: self.reindent)
     }
     private func foldKeywords(_ source: inout Source) {
-        let attributes: [AttributeSyntax] = Self.attributes(in: source.tree)
-        var excluded: Set<AbsolutePosition> = []
-        var aligned: String
+        let calculator: ModifierCalculator = .init(
+            fold: self.options.foldAttribute,
+            text: source.text,
+            width: self.options.width
+        )
+        ;   calculator.walk(source.tree)
 
-        while true {
-            let calculator: ModifierCalculator = .init(
-                fold: self.options.foldAttribute,
-                excluding: excluded
-            )
-            ;   calculator.walk(source.tree)
-
-            let aligner: ModifierFolder = .init(movable: calculator.movable)
-            aligned = aligner.rewrite(source.tree)
-
-            guard !attributes.isEmpty,
-            Self.hasOverlongLine(aligned, width: self.options.width) else {
-                break
-            }
-
-            let candidate: [AttributeSyntax] = Self.attributes(
-                in: Source.parse(text: aligned)
-            )
-            guard candidate.count == attributes.count else {
-                break
-            }
-
-            var added: Bool = false
-            for (candidate, original): (AttributeSyntax, AttributeSyntax) in zip(
-                    candidate,
-                    attributes
-                ) {
-                guard
-                Self.isOnOverlongLine(
-                    candidate.positionAfterSkippingLeadingTrivia,
-                    in: aligned,
-                    width: self.options.width
-                ) || Self.isOnOverlongLine(
-                    candidate.endPositionBeforeTrailingTrivia,
-                    in: aligned,
-                    width: self.options.width
-                ) else {
-                    continue
-                }
-
-                let position: AbsolutePosition = original.atSign
-                    .positionAfterSkippingLeadingTrivia
-                if excluded.insert(position).inserted {
-                    added = true
-                }
-            }
-
-            guard added else {
-                break
-            }
-        }
+        let aligner: ModifierFolder = .init(movable: calculator.movable)
+        let aligned: String = aligner.rewrite(source.tree)
 
         source.update(with: aligned, onChange: self.reindent)
-    }
-
-    private static func attributes(in node: Syntax) -> [AttributeSyntax] {
-        var attributes: [AttributeSyntax] = []
-        func walk(_ node: Syntax) {
-            if  let attribute: AttributeSyntax = node.as(AttributeSyntax.self) {
-                attributes.append(attribute)
-            }
-            for child: Syntax in node.children(viewMode: .sourceAccurate) {
-                walk(child)
-            }
-        }
-        walk(node)
-        return attributes
-    }
-    private static func hasOverlongLine(_ text: String, width: Int) -> Bool {
-        for line: Substring in text.split(
-                omittingEmptySubsequences: false,
-                whereSeparator: \.isNewline
-            ) {
-            if  width < line.count {
-                return true
-            }
-        }
-        return false
-    }
-    private static func isOnOverlongLine(
-        _ position: AbsolutePosition,
-        in text: String,
-        width: Int
-    ) -> Bool {
-        let index: String.Index = text.utf8.index(
-            text.utf8.startIndex,
-            offsetBy: position.utf8Offset
-        )
-        let start: String.Index = text[..<index].lastIndex(where: \.isNewline).map {
-            text.index(after: $0)
-        } ?? text.startIndex
-        let end: String.Index = text[index...].firstIndex(where: \.isNewline) ?? text.endIndex
-        return width < text[start..<end].count
     }
 
     public func reindent(_ source: String) -> String {

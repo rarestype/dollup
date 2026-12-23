@@ -150,6 +150,34 @@ import WhitespaceFormatter
 
         #expect(try self.format(input) == expected + "\n")
     }
+    @Test static func StackedAttributesFitBottomUp() throws {
+        let input: String = """
+        @_spi(ExperimentalScheduling)
+        @inlinable
+        public func foo(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int) {}
+        """
+        let expected: String = """
+        @_spi(ExperimentalScheduling)
+        @inlinable public func foo(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int) {}
+        """
+
+        #expect(try self.format(input) == expected + "\n")
+    }
+    @Test static func MultilineAttributeWithLongOpeningLine() throws {
+        let input: String = """
+        @CustomMacro( // this is a very long opening comment that pushes the attribute’s opening line past ninety-six columns
+            foo: "blah",
+        )
+        public func f() {}
+        """
+        let expected: String = """
+        @CustomMacro( // this is a very long opening comment that pushes the attribute’s opening line past ninety-six columns
+            foo: "blah",
+        ) public func f() {}
+        """
+
+        #expect(try self.format(input) == expected + "\n")
+    }
     @Test static func AttributeFoldedAtLimit() throws {
         let input: String = """
         @_spi(AB)
