@@ -178,6 +178,49 @@ import WhitespaceFormatter
 
         #expect(try self.format(input) == expected + "\n")
     }
+    @Test static func AttributeFoldedAtLimitAcrossBlankLine() throws {
+        let input: String = """
+        @_spi(AB)
+        public
+
+        struct Foo {}
+        """
+
+        #expect(try self.format(input, width: 30) == "@_spi(AB) public struct Foo {}\n")
+    }
+    @Test static func MultilineAttributeOverlongClosingLine() throws {
+        let input: String = """
+        @CustomMacro(
+            foo: "blah"
+        )
+        public extension Foo {}
+        """
+        let expected: String = """
+        @CustomMacro(
+            foo: "blah"
+        )
+        public extension Foo {}
+        """
+
+        #expect(try self.format(input, width: 24) == expected + "\n")
+    }
+    @Test static func FoldableAttributeAboveMultilineAttribute() throws {
+        let input: String = """
+        @_spi(AB)
+        @CustomMacro(
+            foo: "blah"
+        )
+        struct Foo {}
+        """
+        let expected: String = """
+        @_spi(AB)
+        @CustomMacro(
+            foo: "blah"
+        ) struct Foo {}
+        """
+
+        #expect(try self.format(input, width: 20) == expected + "\n")
+    }
     @Test static func AttributeFoldedAtLimit() throws {
         let input: String = """
         @_spi(AB)

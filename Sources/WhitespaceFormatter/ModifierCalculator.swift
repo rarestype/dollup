@@ -212,18 +212,7 @@ extension ModifierCalculator {
             if !shouldAppearOnNewline {
                 self.mark(movable: attribute.atSign)
             }
-            if  self.options.applies(to: attribute) {
-                // the next token should still appear on the same line
-                shouldAppearOnNewline = false
-            } else if case false? = attribute.rightParen?.lacksPrecedingNewline {
-                // attribute has a closing parenthesis that appears on a new line,
-                // and therefore, the next token should keep flowing on the current line,
-                // even if the attribute would normally force it onto the next line
-                shouldAppearOnNewline = false
-            } else {
-                // this is an attribute that prefers to break after, not within
-                shouldAppearOnNewline = true
-            }
+            shouldAppearOnNewline = !self.flows(attribute)
         }
         for modifier: DeclModifierSyntax in modifiers {
             if  shouldAppearOnNewline {
@@ -254,7 +243,7 @@ extension ModifierCalculator {
             guard case .attribute(let attribute) = element else {
                 break
             }
-            guard self.options.applies(to: attribute) else {
+            guard self.flows(attribute) else {
                 break
             }
 
@@ -313,8 +302,10 @@ extension ModifierCalculator {
                 from = self.text[lineStart ..< lineEnd].firstIndex(where: { !$0.isWhitespace })
                     ?? lineEnd
             }
-            content += self.text[from ..< lineEnd].count
-            lines += 1
+            if  from < lineEnd {
+                content += self.text[from ..< lineEnd].count
+                lines += 1
+            }
 
             if  lineStart >= last.lowerBound || lineEnd >= self.text.endIndex {
                 break
@@ -322,7 +313,7 @@ extension ModifierCalculator {
             lineStart = self.text.index(after: lineEnd)
         }
 
-        return (start: start, content: content + lines - 1)
+        return (start: start, content: content + max(lines - 1, 0))
     }
     private func joinedLineLength(
         attribute: AttributeSyntax,
@@ -374,6 +365,18 @@ extension ModifierCalculator {
         return utf8.index(utf8.startIndex, offsetBy: position.utf8Offset)
     }
 
+    private func flows(_ attribute: AttributeSyntax) -> Bool {
+        if  self.options.applies(to: attribute) {
+            return true
+        }
+        // attribute has a closing parenthesis that appears on a new line,
+        // and therefore, the next token should keep flowing on the current line,
+        // even if the attribute would normally force it onto the next line
+        if  case false? = attribute.rightParen?.lacksPrecedingNewline {
+            return true
+        }
+        return false
+    }
     private func mark(movable node: TokenSyntax) {
         self.movable.insert(node.positionAfterSkippingLeadingTrivia)
     }
