@@ -123,6 +123,44 @@ import WhitespaceFormatter
 
         #expect(try self.format(input) == expected + "\n")
     }
+    @Test static func OverlongAttribute() throws {
+        let input: String = """
+        @_spi(ExperimentalScheduling)
+        extension SomeModerateNamespace.SomeLongerNestedTypeName: SomeLongishProtocolName {
+        }
+        """
+        let expected: String = """
+        @_spi(ExperimentalScheduling)
+        extension SomeModerateNamespace.SomeLongerNestedTypeName: SomeLongishProtocolName {}
+        """
+
+        #expect(try self.format(input) == expected + "\n")
+    }
+    @Test static func OverlongAttributeKeepsModifiersFolded() throws {
+        let input: String = """
+        @_spi(ExperimentalScheduling)
+        public
+        extension SomeModerateNamespace.SomeLongerNestedTypeName: SomeLongishProtocolName {
+        }
+        """
+        let expected: String = """
+        @_spi(ExperimentalScheduling)
+        public extension SomeModerateNamespace.SomeLongerNestedTypeName: SomeLongishProtocolName {}
+        """
+
+        #expect(try self.format(input) == expected + "\n")
+    }
+    @Test static func AttributeFoldedAtLimit() throws {
+        let input: String = """
+        @_spi(AB)
+        struct Foo {}
+        """
+
+        #expect(try self.format(input, width: 23) == "@_spi(AB) struct Foo {}\n")
+        #expect(
+            try self.format(input, width: 22) == "@_spi(AB)\nstruct Foo {}\n"
+        )
+    }
     @Test static func BrokenAttributes() throws {
         let input: String = """
         @CustomMacro(
@@ -209,9 +247,13 @@ import WhitespaceFormatter
 extension ModifierFoldingTests {
     private static func format(
         _ input: consuming String,
+        width: Int = 96,
         sourceLocation: SourceLocation = #_sourceLocation
     ) throws -> String {
-        let formatter: WhitespaceFormatter = .init { $0.foldKeywords = true }
+        let formatter: WhitespaceFormatter = .init {
+            $0.foldKeywords = true
+            $0.width = width
+        }
         return try formatter.reformat(input, sourceLocation: sourceLocation)
     }
 }

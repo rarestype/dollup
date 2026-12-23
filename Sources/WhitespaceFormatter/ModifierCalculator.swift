@@ -3,10 +3,12 @@ import SwiftSyntax
 final class ModifierCalculator: SyntaxVisitor {
     private(set) var movable: Set<AbsolutePosition>
     private let options: AttributesOptions
+    private let excluded: Set<AbsolutePosition>
 
-    init(fold options: AttributesOptions) {
+    init(fold options: AttributesOptions, excluding excluded: Set<AbsolutePosition> = []) {
         self.movable = []
         self.options = options
+        self.excluded = excluded
         super.init(viewMode: .sourceAccurate)
     }
 
@@ -182,10 +184,14 @@ extension ModifierCalculator {
                 continue
             }
 
-            if !shouldAppearOnNewline {
+            let position: AbsolutePosition = attribute.atSign.positionAfterSkippingLeadingTrivia
+            let excluded: Bool = self.excluded.contains(position)
+            if !shouldAppearOnNewline, !excluded {
                 self.mark(movable: attribute.atSign)
             }
-            if  self.options.applies(to: attribute) {
+            if  excluded {
+                shouldAppearOnNewline = true
+            } else if self.options.applies(to: attribute) {
                 // the next token should still appear on the same line
                 shouldAppearOnNewline = false
             } else if case false? = attribute.rightParen?.lacksPrecedingNewline {
