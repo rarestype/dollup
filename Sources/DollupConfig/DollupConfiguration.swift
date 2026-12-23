@@ -94,6 +94,58 @@ extension DollupConfiguration {
 }
 
 extension DollupConfiguration {
+    public static func explain(in path: FilePath) throws {
+        guard
+        let status: FileStatus = try path.status else {
+            return
+        }
+
+        if  status.is(.regular) {
+            try self.explain(on: path)
+            return
+        }
+
+        guard status.is(.directory) else {
+            throw """
+            path '\(path)' is not a file or directory
+            """ as DollupError
+        }
+
+        try path.directory.walk {
+            let path: FilePath = $0 / $1
+            if  case true? = try path.status?.is(.regular),
+                case "swift" = $1.extension {
+                try self.explain(on: path)
+            }
+        } directory: { (_: FilePath.Directory, component: FilePath.Component) in
+            Self.descend(into: component)
+        }
+    }
+
+    public static func explain(on file: FilePath) throws {
+        guard try self.filter(file: file) else {
+            return
+        }
+
+        var settings: DollupSettings = .init()
+        try self.configure(file: file, settings: &settings)
+        var text: String = try file.read()
+        var messages: [String] = []
+        try settings.whitespace.reformat(&text, check: settings.check) { (message: String) in
+            messages.append(message)
+        }
+        print("> explaining '\(file)'")
+        if  messages.isEmpty {
+            print("no lines were wrapped")
+        } else {
+            for message: String in messages {
+                print(message)
+            }
+        }
+    }
+}
+
+extension DollupConfiguration {
     private static func descend(
         into component: FilePath.Component
     ) -> FilePath.DirectoryRecursion? {

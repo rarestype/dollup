@@ -10,6 +10,7 @@ extension DollupCommand: ParsableCommand
             commandName: Configuration.name,
             subcommands: [
                 Format.self,
+                Explain.self,
                 Check.self,
                 FormatAsPlugin.self,
                 CheckAsPlugin.self,

@@ -4,14 +4,20 @@ class LineWrapper: SyntaxVisitor {
     /// The original source text, used for measuring line lengths.
     let text: String
     private let wrap: AttributesOptions
+    private let width: Int
+    private let tracing: Bool
     private var line: [String.Index: LinebreakContext].Index?
     private var lines: [String.Index: LinebreakContext]
+    private var kinds: [String.Index: SyntaxKind]
 
-    init(text: String, wrap: AttributesOptions, width: Int) {
+    init(text: String, wrap: AttributesOptions, width: Int, tracing: Bool) {
         self.text = text
         self.wrap = wrap
+        self.width = width
+        self.tracing = tracing
         self.line = nil
         self.lines = Self.contexts(source: text, width: width)
+        self.kinds = [:]
 
         super.init(viewMode: .sourceAccurate)
     }
@@ -566,6 +572,7 @@ extension LineWrapper {
     private func limitViolated(by node: some SyntaxProtocol, tier: LinebreakTier) -> Bool? {
         self.limitViolated(
             by: node.positionAfterSkippingLeadingTrivia ..< node.endPositionBeforeTrailingTrivia,
+            kind: node.kind,
             tier: tier
         )
     }
@@ -576,11 +583,13 @@ extension LineWrapper {
         self.limitViolated(
             by: nodes.0.positionAfterSkippingLeadingTrivia
                 ..< nodes.1.endPositionBeforeTrailingTrivia,
+            kind: nodes.0.kind,
             tier: tier
         )
     }
     private func limitViolated(
         by range: Range<AbsolutePosition>,
+        kind: SyntaxKind,
         tier: LinebreakTier
     ) -> Bool? {
         let start: String.Index = self.text.utf8.index(
@@ -592,7 +601,7 @@ extension LineWrapper {
             offsetBy: range.upperBound.utf8Offset
         )
 
-        let line: String.Index
+        let lineStart: String.Index
 
         if  let newline: String.Index = self.text[..<end].lastIndex(where: \.isNewline) {
             if  newline > start {
@@ -601,21 +610,21 @@ extension LineWrapper {
                 return nil
             }
 
-            line = self.text.index(after: newline)
+            lineStart = self.text.index(after: newline)
         } else {
             // first line
-            line = self.text.startIndex
+            lineStart = self.text.startIndex
         }
 
-        self.line = self.lines.index(forKey: line)
+        self.line = self.lines.index(forKey: lineStart)
 
         guard
-        let line: [String.Index: LinebreakContext].Index = self.line else {
+        let index: [String.Index: LinebreakContext].Index = self.line else {
             // line fits within the limit
             return false
         }
 
-        return {
+        let chosen: Bool = {
             if  let prior: LinebreakTier = $0.tier, prior < tier {
                 // we have already broken this line, and that line break is better
                 return false
@@ -629,7 +638,11 @@ extension LineWrapper {
                 $0.breaks = []
                 return true
             }
-        } (&self.lines.values[line])
+        } (&self.lines.values[index])
+        if  chosen, self.tracing {
+            self.kinds[lineStart] = kind
+        }
+        return chosen
     }
 
     private func `break`(closure node: ClosureExprSyntax) {
@@ -688,5 +701,41 @@ extension LineWrapper {
 
     var linebreaks: [Linebreak] {
         self.lines.values.flatMap(\.breaks)
+    }
+
+    func trace(round: Int) -> [String] {
+        let keys: [String.Index] = .init(self.lines.keys)
+        let starts: [String.Index] = keys.sorted()
+        var messages: [String] = []
+        for start: String.Index in starts {
+            guard
+            let context: LinebreakContext = self.lines[start],
+            let tier: LinebreakTier = context.tier,
+            !context.breaks.isEmpty else {
+                continue
+            }
+            let number: Int = self.text[..<start].reduce(1) {
+                $1.isNewline ? $0 + 1 : $0
+            }
+            let end: String.Index = self.text[start...].firstIndex(where: \.isNewline)
+                ?? self.text.endIndex
+            let length: Int = self.text[start ..< end].count
+            let positions: [String] = context.breaks.map {
+                "\(self.text[start ..< $0.index].count)"
+            }
+            let columns: String = positions.joined(separator: ", ")
+            let kind: String
+            if  let syntax: SyntaxKind = self.kinds[start] {
+                kind = "\(syntax)"
+            } else {
+                kind = "syntax"
+            }
+            let header: String = """
+            round \(round): line \(number) (\(length) columns, width \(self.width))
+            """
+            let reason: String = "broke at \(tier) in \(kind) at column \(columns)"
+            messages.append("\(header): \(reason)")
+        }
+        return messages
     }
 }

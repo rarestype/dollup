@@ -91,6 +91,8 @@ swift run dollup [file-path]
 
 When a directory is provided, `dollup` will recursively format all `.swift` files within it.
 
+To see why dollup breaks lines where it does without changing any files, run `dollup explain [file-path]`. It prints a wrapping trace for each file, listing the linebreak tier and syntax node that won each round.
+
 [How dollup lays out code](Docs/Layout.md) describes the rules it follows, so you can predict what it will do to a line.
 
 ### Checking file organization

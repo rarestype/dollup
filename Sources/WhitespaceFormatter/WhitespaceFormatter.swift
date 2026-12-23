@@ -13,7 +13,11 @@ extension WhitespaceFormatter {
     }
 }
 extension WhitespaceFormatter {
-    public func reformat(_ text: inout String, check: Bool) throws {
+    public func reformat(
+        _ text: inout String,
+        check: Bool,
+        trace: ((String) -> ())? = nil
+    ) throws {
         var source: Source = .init(text: consume text)
         defer {
             text = source.text
@@ -53,13 +57,22 @@ extension WhitespaceFormatter {
             source.update(with: reformatted, onChange: self.reindent)
         }
 
+        var round: Int = 0
         while true {
+            round += 1
             let wrapper: LineWrapper = .init(
                 text: source.text,
                 wrap: self.options.wrapAttribute,
-                width: self.options.width
+                width: self.options.width,
+                tracing: trace != nil
             )
             ;   wrapper.walk(source.tree)
+
+            if  let trace: (String) -> () = trace {
+                for message: String in wrapper.trace(round: round) {
+                    trace(message)
+                }
+            }
 
             let linebreaks: [Linebreak] = wrapper.linebreaks
             if  linebreaks.isEmpty {

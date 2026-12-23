@@ -22,3 +22,17 @@ extension LinebreakTier {
         }
     }
 }
+extension LinebreakTier: CustomStringConvertible {
+    var description: String {
+        switch self {
+        case .block: "block"
+        case .decorator: "decorator"
+        case .where: "where"
+        case .inline: "inline"
+        case .angles: "angles"
+        case .subscript: "subscript"
+        case .typeSugar: "type sugar"
+        case .string: "string"
+        }
+    }
+}
