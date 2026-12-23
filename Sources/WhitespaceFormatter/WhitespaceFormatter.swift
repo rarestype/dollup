@@ -175,7 +175,11 @@ extension WhitespaceFormatter {
         source.update(with: aligned, onChange: self.reindent)
     }
     private func foldKeywords(_ source: inout Source) {
-        let calculator: ModifierCalculator = .init(fold: self.options.foldAttribute)
+        let calculator: ModifierCalculator = .init(
+            fold: self.options.foldAttribute,
+            text: source.text,
+            width: self.options.width
+        )
         ;   calculator.walk(source.tree)
 
         let aligner: ModifierFolder = .init(movable: calculator.movable)
