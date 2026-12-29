@@ -748,6 +748,77 @@ import WhitespaceFormatter
         #expect(try self.egyptian(input) == egyptian + "\n")
         #expect(try self.allman(input) == allman + "\n")
     }
+    @Test static func LineCommentBoundaries() throws {
+        let input: String = """
+        let a = // hello/
+            [
+                1,
+            ]
+        let b = // /*/
+            [
+                1,
+            ]
+        let c = // /*\u{0301}
+            [
+                1,
+            ]
+        let d = ////hello
+            [
+                1,
+            ]
+        let e = ////
+            [
+                1,
+            ]
+        let f = /// foo */ bar
+            [
+                1,
+            ]
+        let g = /// hello/
+            [
+                1,
+            ]
+        let h = //\u{0301}foo
+            [
+                1,
+            ]
+        let i = ///\u{0301}foo
+            [
+                1,
+            ]
+        """
+        let egyptian: String = """
+        let a = /* hello/ */ [
+            1,
+        ]
+        let b = /* /*/ */*/ [
+            1,
+        ]
+        let c = /* /*\u{0301}*/*/ [
+            1,
+        ]
+        let d = /** /hello*/ [
+            1,
+        ]
+        let e = /** / */ [
+            1,
+        ]
+        let f = /** /* foo */ bar*/ [
+            1,
+        ]
+        let g = /** hello/ */ [
+            1,
+        ]
+        let h = /*\u{0301}foo*/ [
+            1,
+        ]
+        let i = /**\u{0301}foo*/ [
+            1,
+        ]
+        """
+
+        #expect(try self.egyptian(input) == egyptian + "\n")
+    }
     @Test static func EmptyBraces() throws {
         let input: String = """
         struct Foo {

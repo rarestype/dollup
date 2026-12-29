@@ -89,9 +89,9 @@ extension VerticalFolder {
                 let newComment: TriviaPiece
                 switch previous.trailingTrivia.pieces[last] {
                 case .docLineComment(let text):
-                    newComment = .docBlockComment(Self.wrapComment("/**", text.dropFirst(3)))
+                    newComment = .docBlockComment(Self.wrapComment(doc: true, text))
                 case .lineComment(let text):
-                    newComment = .blockComment(Self.wrapComment("/*", text.dropFirst(2)))
+                    newComment = .blockComment(Self.wrapComment(doc: false, text))
                 default:
                     break lookback
                 }
@@ -128,40 +128,66 @@ extension VerticalFolder {
         return nil
     }
 
-    private static func wrapComment(_ open: String, _ text: Substring) -> String {
+    private static func wrapComment(doc: Bool, _ text: String) -> String {
         var depth: Int = 0
         var deficit: Int = 0
         var openings: Int = 0
         var closings: Int = 0
+        var danglingSlash: Bool = false
 
-        var i: String.Index = text.startIndex
-        while i < text.endIndex {
-            let remainder: Substring = text[i...]
-            if  remainder.starts(with: "/*") {
-                depth += 1
-                openings += 1
-                i = text.index(i, offsetBy: 2)
-            } else if
-                remainder.starts(with: "*/") {
-                depth -= 1
-                closings += 1
+        let utf8: Substring.UTF8View = text.utf8.dropFirst(doc ? 3 : 2)
+        var i: String.Index = utf8.startIndex
+        while i < utf8.endIndex {
+            let next: String.Index = utf8.index(after: i)
+            if  next < utf8.endIndex {
+                switch (utf8[i], utf8[next]) {
+                // '/*'
+                case (0x2F, 0x2A):
+                    depth += 1
+                    openings += 1
+                    danglingSlash = false
+                    i = utf8.index(after: next)
+                    continue
 
-                deficit = min(deficit, depth)
-                i = text.index(i, offsetBy: 2)
-            } else {
-                i = text.index(after: i)
+                // '*/'
+                case (0x2A, 0x2F):
+                    depth -= 1
+                    closings += 1
+                    deficit = min(deficit, depth)
+                    danglingSlash = false
+                    i = utf8.index(after: next)
+                    continue
+
+                default:
+                    break
+                }
             }
+
+            // '/'
+            danglingSlash = utf8[i] == 0x2F
+            i = next
         }
 
-        var wrapped: String = open
+        var wrapped: String = doc ? "/**" : "/*"
+        // '/**' ends with an unconsumed '*', so anything starting with '/' (either an
+        // injected '/*' for a negative deficit, or text beginning with '/') would form '/**/'
+        // and close the doc comment immediately
+        if  doc, deficit < 0 || utf8.first == 0x2F {
+            wrapped.append(" ")
+        }
         for _: Int in 0 ..< abs(deficit) {
             wrapped += "/*"
         }
 
-        wrapped += text
+        wrapped += text[utf8.startIndex...]
+
+        // an unconsumed trailing '/' would combine with the appended '*/' to form a nested '/*'
+        if  danglingSlash {
+            wrapped.append(" ")
+        }
 
         // plus one for the initial opening tag
-        for _: Int in 0 ..< abs(deficit) + openings - closings + 1{
+        for _: Int in 0 ..< abs(deficit) + openings - closings + 1 {
             wrapped += "*/"
         }
 

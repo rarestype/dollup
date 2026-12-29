@@ -28,13 +28,7 @@ extension WhitespaceFormatter {
 
         // this pass assumes the indentation is already correct
         if  let style: BraceStyle = self.options.braces {
-            let calculator: BracketCalculator = .init(style: style)
-            ;   calculator.walk(source.tree)
-
-            let aligner: BracketAligner = .init(style: style, brackets: try calculator.brackets)
-            let aligned: String = aligner.rewrite(source.tree)
-
-            source.update(with: aligned, onChange: self.reindent)
+            try self.alignBraces(&source, style: style)
         }
         if  self.options.foldArguments {
             self.foldArguments(&source)
@@ -71,8 +65,12 @@ extension WhitespaceFormatter {
                 didChange: true
             )
             // wrapping can leave a bracket spanning lines, such as a call whose last argument
-            // now spans lines, which the expander would otherwise only expand on the next run
+            // now spans lines, which the expander or brace aligner would otherwise only handle
+            // on the next run
             self.expand(&source)
+            if  let style: BraceStyle = self.options.braces {
+                try self.alignBraces(&source, style: style)
+            }
             // after wrapping, a value after `=` may fit on its line, and an attribute whose
             // closing parenthesis now starts a line folds the declaration after it
             if  self.options.foldArguments {
@@ -161,6 +159,15 @@ extension WhitespaceFormatter {
         let expanded: String = expander.text.insert(linebreaks: expander.linebreaks)
         source.update(text: self.reindent(expanded), didChange: true)
         return true
+    }
+    private func alignBraces(_ source: inout Source, style: BraceStyle) throws {
+        let calculator: BracketCalculator = .init(style: style)
+        ;   calculator.walk(source.tree)
+
+        let aligner: BracketAligner = .init(style: style, brackets: try calculator.brackets)
+        let aligned: String = aligner.rewrite(source.tree)
+
+        source.update(with: aligned, onChange: self.reindent)
     }
     private func foldArguments(_ source: inout Source) {
         let calculator: ArgumentCalculator = .init(
