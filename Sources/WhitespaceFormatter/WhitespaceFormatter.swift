@@ -320,10 +320,9 @@ extension WhitespaceFormatter {
             let range: Range<String.Index>
             let column: Int?
 
-            if  let first: String.Index = $0.firstIndexNotLayoutWhitespace(),
-                let end: String.Index = $0.endIndexAfterLayoutWhitespaceTrim() {
-                range = first ..< end
-                column = $0[..<first].utf8.count
+            if  let trimmed: Range<String.Index> = $0.trimmedLayoutRange {
+                range = trimmed
+                column = $0[..<trimmed.lowerBound].utf8.count
             } else {
                 range = $0.startIndex ..< $0.startIndex
                 column = nil

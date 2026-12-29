@@ -472,12 +472,9 @@ class IndentCalculator: SyntaxVisitor {
                 let whitespaceLeft: Substring
                 let whitespaceRight: Substring
 
-                if  let last: String.Index = content.lastIndexNotLayoutWhitespace() {
-                    let i: String.Index = content.unicodeScalars.index(after: last)
-                    let leftEnd: String.Index = content.firstIndexNotLayoutWhitespace() ?? i
-
-                    whitespaceLeft = content[..<leftEnd]
-                    whitespaceRight = content[i...]
+                if  let trimmed: Range<String.Index> = content.trimmedLayoutRange {
+                    whitespaceLeft = content[..<trimmed.lowerBound]
+                    whitespaceRight = content[trimmed.upperBound...]
                 } else if case true? = lastOfLine {
                     // if the segment is all whitespace, it is considered a suffix, not a prefix
                     whitespaceLeft = ""

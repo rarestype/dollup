@@ -102,7 +102,7 @@ extension ArgumentCalculator {
 
         let declaration: Substring = self.text[start ..< equal]
         return (
-            indent: declaration.layoutWhitespacePrefixCount(),
+            indent: declaration.layoutWhitespacePrefixCount,
             declaration: declaration.count,
             value: self.text[value ..< end].count
         )

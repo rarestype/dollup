@@ -301,7 +301,7 @@ extension ModifierCalculator {
             if  lines == 0 {
                 from = first
             } else {
-                from = self.text[lineStart ..< lineEnd].firstIndexNotLayoutWhitespace()
+                from = self.text[lineStart ..< lineEnd].trimmedLayoutRange?.lowerBound
                     ?? lineEnd
             }
             if  from < lineEnd {
