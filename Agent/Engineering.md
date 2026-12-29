@@ -5,6 +5,14 @@ In software, “fragile” is good! in an ideal code base, flipping a single min
 Software engineering is not like mechanical engineering. “Robust” systems in software are bad, they’re hard to maintain, hard to debug and reason about, and prone to decay. You always want to be thinking along a “brittle versus flexible” axis, never a “fragile versus robust” axis.
 
 
+## Pretend that it rains
+
+A lot of software engineering revolves around preserving invariants. Indeed, one of the reasons we like static compiled languages like Swift is because it allows us to spend less time thinking about and more time making use of invariants. That said, it’s easy to go overboard adding invariants that will be costly to enforce or provide limited value to callers.
+
+One example that often comes up is empty display strings, such as a display name on a social media profile. While enforcing non-emptiness on a string can sometimes be useful — especially if the string encodes a structured value — some strings like display names can be harmlessly empty, and asserting that they are nonempty for the sake of guaranteeing nonemptiness is not always a good idea.
+
+You are a persistent cast member, it’s easy to feel like you’ve “improved” the code in the context of a single session by adding more checks for invariants. But those guarantees might not be that useful in practice, and the diagnostic and error handling machinery needed to enforce those invariants might just end up being more lines of code for your future self to maintain.
+
 ## Work around the compiler without reshaping the API
 
 When a compiler or library defect forces a workaround, keep the API callers see the shape it would have without the defect, and put the workaround behind it, with a `TODO` naming the defect. When the defect is fixed, removing the workaround then touches only the type’s own implementation, and none of its callers.
