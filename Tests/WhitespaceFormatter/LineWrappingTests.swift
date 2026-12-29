@@ -1138,4 +1138,44 @@ import WhitespaceFormatter
 
         try #expect(WhitespaceFormatter.reformat(input, width: 40) == expected + "\n")
     }
+    @Test static func WrappedBracketAlignment() throws {
+        ///                                     | +40
+        let input: String = """
+        func f() -> [String] {
+            return
+                ["aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc"]
+        }
+        """
+        ///                                     | +40
+        let egyptian: String = """
+        func f() -> [String] {
+            return [
+                "aaaaaaaaaa",
+                "bbbbbbbbbb",
+                "cccccccccc"
+            ]
+        }
+        """
+        let allmanInput: String = """
+        func f() -> Int { return veryLongIdentifier + 1 }
+        """
+        let allmanExpected: String = """
+        func f() -> Int
+        {
+            return veryLongIdentifier + 1
+        }
+        """
+
+        let egyptianFormatter: WhitespaceFormatter = .init {
+            $0.braces = .egyptian
+            $0.width = 40
+        }
+        let allmanFormatter: WhitespaceFormatter = .init {
+            $0.braces = .allman
+            $0.width = 40
+        }
+
+        try #expect(egyptianFormatter.reformat(input) == egyptian + "\n")
+        try #expect(allmanFormatter.reformat(allmanInput) == allmanExpected + "\n")
+    }
 }
