@@ -293,13 +293,15 @@ extension ModifierCalculator {
             at: start.positionAfterSkippingLeadingTrivia
         ).lowerBound
         while true {
-            let lineEnd: String.Index = self.text[lineStart...].firstIndex(where: \.isNewline)
+            let lineEnd: String.Index = self.text[lineStart...].firstIndex(
+                where: \.isSwiftNewline
+            )
                 ?? self.text.endIndex
             let from: String.Index
             if  lines == 0 {
                 from = first
             } else {
-                from = self.text[lineStart ..< lineEnd].firstIndex(where: { !$0.isWhitespace })
+                from = self.text[lineStart ..< lineEnd].firstIndexNotLayoutWhitespace()
                     ?? lineEnd
             }
             if  from < lineEnd {
@@ -353,10 +355,10 @@ extension ModifierCalculator {
     }
     private func lineRange(at position: AbsolutePosition) -> Range<String.Index> {
         let index: String.Index = self.index(at: position)
-        let start: String.Index = self.text[..<index].lastIndex(where: \.isNewline).map {
+        let start: String.Index = self.text[..<index].lastIndex(where: \.isSwiftNewline).map {
             self.text.index(after: $0)
         } ?? self.text.startIndex
-        let end: String.Index = self.text[index...].firstIndex(where: \.isNewline)
+        let end: String.Index = self.text[index...].firstIndex(where: \.isSwiftNewline)
             ?? self.text.endIndex
         return start ..< end
     }

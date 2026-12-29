@@ -119,6 +119,7 @@ extension BracketCalculator {
             // a line boundary
             switch piece {
             case .carriageReturnLineFeeds: self.line += 1
+            case .carriageReturns: self.line += 1
             case .newlines: self.line += 1
             default: continue
             }

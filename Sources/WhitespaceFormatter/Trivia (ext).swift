@@ -7,6 +7,7 @@ extension Trivia {
         for piece: TriviaPiece in self {
             switch piece {
             case .carriageReturnLineFeeds: return true
+            case .carriageReturns: return true
             case .newlines: return true
             default: continue
             }

@@ -94,15 +94,15 @@ extension ArgumentCalculator {
             utf8.startIndex,
             offsetBy: node.value.positionAfterSkippingLeadingTrivia.utf8Offset
         )
-        let start: String.Index = self.text[..<equal].lastIndex(where: \.isNewline).map {
+        let start: String.Index = self.text[..<equal].lastIndex(where: \.isSwiftNewline).map {
             self.text.index(after: $0)
         } ?? self.text.startIndex
-        let end: String.Index = self.text[value...].firstIndex(where: \.isNewline)
+        let end: String.Index = self.text[value...].firstIndex(where: \.isSwiftNewline)
             ?? self.text.endIndex
 
         let declaration: Substring = self.text[start ..< equal]
         return (
-            indent: declaration.prefix(while: \.isWhitespace).count,
+            indent: declaration.layoutWhitespacePrefixCount(),
             declaration: declaration.count,
             value: self.text[value ..< end].count
         )
