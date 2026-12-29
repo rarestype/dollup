@@ -189,6 +189,7 @@ extension WhitespaceFormatter {
     }
 
     public func reindent(_ source: String) -> String {
+        let source: String = source.normalizedLineEndings
         let tree: Syntax = Source.parse(text: source)
         let indents: IndentCalculator = .init(options: self.options.indent)
         ;   indents.walk(tree)
@@ -313,16 +314,15 @@ extension WhitespaceFormatter {
     private static func lines(of source: String) -> [Line] {
         let lines: [Substring] = source.split(
             omittingEmptySubsequences: false,
-            whereSeparator: \.isNewline
+            whereSeparator: \.isSwiftNewline
         )
         return lines.map {
             let range: Range<String.Index>
             let column: Int?
 
-            if  let first: String.Index = $0.firstIndex(where: { !$0.isWhitespace }),
-                let last: String.Index = $0.lastIndex(where: { !$0.isWhitespace }) {
-                range = first ..< $0.index(after: last)
-                column = $0.distance(from: $0.startIndex, to: first)
+            if  let trimmed: Range<String.Index> = $0.trimmedLayoutRange {
+                range = trimmed
+                column = $0[..<trimmed.lowerBound].utf8.count
             } else {
                 range = $0.startIndex ..< $0.startIndex
                 column = nil

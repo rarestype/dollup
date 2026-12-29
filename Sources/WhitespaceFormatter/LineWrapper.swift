@@ -594,7 +594,7 @@ extension LineWrapper {
 
         let line: String.Index
 
-        if  let newline: String.Index = self.text[..<end].lastIndex(where: \.isNewline) {
+        if  let newline: String.Index = self.text[..<end].lastIndex(where: \.isSwiftNewline) {
             if  newline > start {
                 // spans multiple lines, so computing line length is not meaningful
                 self.line = nil
@@ -671,7 +671,9 @@ extension LineWrapper {
         var lines: [String.Index: LinebreakContext] = [:]
         var i: String.Index = text.startIndex
         while i < text.endIndex {
-            let j: String.Index = text[i...].firstIndex(where: \.isNewline) ?? text.endIndex
+            let j: String.Index = text[i...].firstIndex(
+                where: \.isSwiftNewline
+            ) ?? text.endIndex
 
             if  width < text[i ..< j].count {
                 lines[i] = .init()

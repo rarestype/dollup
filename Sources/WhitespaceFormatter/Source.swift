@@ -12,7 +12,7 @@ struct Source: ~Copyable {
 }
 extension Source {
     init(text: String) {
-        self.text = text
+        self.text = text.normalizedLineEndings
         self.tree = Self.parse(text: self.text)
     }
 
