@@ -11,7 +11,15 @@ A lot of software engineering revolves around preserving invariants. Indeed, one
 
 One example that often comes up is empty display strings, such as a display name on a social media profile. While enforcing non-emptiness on a string can sometimes be useful — especially if the string encodes a structured value — some strings like display names can be harmlessly empty, and asserting that they are nonempty for the sake of guaranteeing nonemptiness is not always a good idea.
 
-You are a persistent cast member, it’s easy to feel like you’ve “improved” the code in the context of a single session by adding more checks for invariants. But those guarantees might not be that useful in practice, and the diagnostic and error handling machinery needed to enforce those invariants might just end up being more lines of code for your future self to maintain.
+When you work on a codebase across sessions, it’s easy to feel like you’ve “improved” the code in a single session by adding more checks for invariants. But those guarantees might not be that useful in practice, and the diagnostic and error handling machinery needed to enforce those invariants might just end up being more lines of code for your future self to maintain.
+
+
+## Every test should earn its keep
+
+Adding code does not automatically create an obligation to add a test. A useful test pins a contract that could plausibly regress: a subtle numeric edge case, a non-obvious wire or serialization format (such as mutually exclusive keys or positional layouts), or a concurrency or ordering invariant that higher-level tests cannot isolate.
+
+Tests that only mirror compiler-generated boilerplate, round-trip a trivial struct, check the same shared helper twice through two thin wrappers, or construct a large fake fixture and test-only API surface just to reach a two-line guard mostly add maintenance cost without catching real bugs. When deciding whether a test belongs, ask what concrete regression it would catch that the existing suite would miss. If the answer is “none,” or if keeping it means maintaining a synthetic world that integration, save/reload, or browser tests already exercise, leave it out. Conversely, a small ugly edge-case test is worth keeping even if it looks narrow: those are often the bugs that survive.
+
 
 ## Work around the compiler without reshaping the API
 
